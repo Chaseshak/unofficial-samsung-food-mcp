@@ -25,7 +25,7 @@ export const dateSchema = (describe = 'Date as YYYY-MM-DD') =>
 export const MEAL_TIMES = ['breakfast', 'lunch', 'dinner', 'snack', 'togo'];
 export const mealTimeSchema = () => z.enum(MEAL_TIMES).describe('breakfast | lunch | dinner | snack | togo');
 
-export const LOCATIONS = ['fridge', 'freezer', 'pantry'];
+export const LOCATIONS = ['fridge', 'freezer', 'pantry', 'flex'];
 
 /** Page size parameter with a hard cap, so responses stay small. */
 export const limitSchema = (def = 20, max = 100) =>

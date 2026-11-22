@@ -13,6 +13,7 @@ import { GrpcWebTransport, GrpcError } from './grpc.js';
 import { fileTokenStore, LOGIN_HINT } from './auth.js';
 import { ensureFreshToken } from './session.js';
 import { storageInfo, expiryFor, locationCode, loadGraph } from './foodgraph.js';
+import { filePlacesStore } from './places.js';
 import { ensureSchema, readSchema, buildSchema, SCHEMA_FILE } from './schema-build.js';
 
 /** Meal slots (from ProvisionAPI/GetDictionaries, dictionary "planned_meals"). */
@@ -203,6 +204,8 @@ export class SamsungFood {
     this._token = options.token ?? null;
     /** Where the session (token, expiry, cached meal plan id) lives; default ~/.samsung-food/auth.json. */
     this.store = options.tokenStore ?? fileTokenStore;
+    /** Storage places and the place of each pantry entry (see places.js). */
+    this.placesStore = options.placesStore ?? filePlacesStore;
     this._buildSchema = options.buildSchema ?? buildSchema;
     /** Receives the warning of a failed token renewal (default: stderr). */
     this._warn = options.warn;
@@ -991,7 +994,7 @@ export class SamsungFood {
     }
     if (location !== undefined) {
       const code = locationCode(location);
-      if (!code) throw new Error(`unknown storage location: ${location} (fridge | freezer | pantry)`);
+      if (!code) throw new Error(`unknown storage location: ${location} (fridge | freezer | pantry | flex)`);
       item.location = code;
       paths.push('location');
     }

@@ -6,8 +6,9 @@ import { tools as lists } from './lists.js';
 import { tools as mealplan } from './mealplan.js';
 import { tools as recipes } from './recipes.js';
 import { tools as food } from './food.js';
+import { tools as pantry } from './pantry.js';
 
-export const TOOLS = [...coreTools, ...lists, ...mealplan, ...recipes, ...food];
+export const TOOLS = [...coreTools, ...pantry, ...lists, ...mealplan, ...recipes, ...food];
 
 const seen = new Set();
 for (const t of TOOLS) {
@@ -22,7 +23,7 @@ export const TOOL_AREAS = [
   ['Shopping lists', (n) => n.startsWith('shopping_list')],
   ['Recipes', (n) => n.startsWith('recipe_')],
   ['Collections', (n) => n.startsWith('collection')],
-  ['Pantry', (n) => n.startsWith('pantry_')],
+  ['Pantry', (n) => n.startsWith('pantry_') || n.startsWith('groceries_')],
   ['Food and nutrition', (n) => /^(food_|nutrition_|foodlog_)/.test(n)],
   ['Account and login', (n) => /^(account_|auth_)/.test(n)],
   ['Raw API access', (n) => n.startsWith('api_')],

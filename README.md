@@ -46,7 +46,9 @@ four ways to use it:
 Areas covered: meal plan and weekly templates, shopping lists, recipes and collections, pantry with
 shelf-life lookup, food and nutrition data, account settings, and raw access to every API method.
 Example prompts for an AI client: "Plan dinners for next week from my saved recipes and put the
-ingredients on my shopping list", "What in my pantry expires this week?", "Import this recipe URL".
+ingredients on my shopping list", "What in my pantry expires this week?", "Import this recipe URL", "I bought milk, 500 g chicken breast,
+pasta, frozen peas and butter" (or a photo of the receipt: one `groceries_bought` call adds
+everything to the pantry with location and expiry date and checks it off the shopping list).
 
 ## Quick start
 
@@ -126,7 +128,7 @@ returns text plus structured content. Of the 89 tools, 41 are read-only, 32 writ
 | Shopping lists | `shopping_list_get`, `shopping_list_add`, `shopping_list_add_recipe` |
 | Recipes | `recipe_search`, `recipe_discover`, `recipe_import_url`, `recipe_create` |
 | Collections | `collections_list`, `collection_add_recipes` |
-| Pantry | `pantry_get`, `pantry_add`, `pantry_consume` |
+| Pantry | `groceries_bought`, `pantry_get`, `pantry_add`, `pantry_consume`, `pantry_places` |
 | Food and nutrition | `food_storage_info`, `food_search`, `nutrition_analyze` |
 | Account and login | `account_info`, `auth_status`, `auth_login` |
 | Raw access | `api_methods`, `api_describe`, `api_call` |

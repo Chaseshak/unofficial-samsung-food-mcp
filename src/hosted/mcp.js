@@ -18,7 +18,8 @@ export const HOSTED_EXCLUDED = /^(api_|auth_)/;
 export const INSTRUCTIONS =
   'Unofficial connector for the Samsung Food account of the signed-in user: meal plan, shopping lists, recipes, collections and pantry. ' +
   'Tools marked read-only only read. All others change real data in the account: tell the user what you are about to change and ask first. ' +
-  'Dates are YYYY-MM-DD; IDs come from the list, get and search tools.';
+  'Dates are YYYY-MM-DD; IDs come from the list, get and search tools. ' +
+  'When the user reports bought groceries or sends a receipt photo, record them with one groceries_bought call (food items only, quantities out of the names).';
 
 /**
  * The hosted tool registry for one grant. A read-only grant may only disconnect itself: deleting

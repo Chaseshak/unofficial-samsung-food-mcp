@@ -1503,6 +1503,30 @@
     }
    ],
    "response": []
+  },
+  "whisk.x.provision.v1.ProvisionAPI/GetDictionaries": {
+   "request": [
+    {
+     "n": 1,
+     "name": "language",
+     "type": "string"
+    },
+    {
+     "n": 2,
+     "name": "responseMask",
+     "type": "message",
+     "ref": "m23"
+    }
+   ],
+   "response": [
+    {
+     "n": 1,
+     "name": "foodItemLocations",
+     "type": "message",
+     "repeated": true,
+     "ref": "m152"
+    }
+   ]
   }
  },
  "messages": {
@@ -1610,6 +1634,12 @@
     "name": "category",
     "type": "message",
     "ref": "m8"
+   },
+   {
+    "n": 2,
+    "name": "product",
+    "type": "message",
+    "ref": "m151"
    }
   ],
   "m8": [
@@ -3703,6 +3733,24 @@
     "name": "location",
     "type": "message",
     "ref": "m145"
+   },
+   {
+    "n": 6,
+    "name": "expiryDate",
+    "type": "message",
+    "ref": "m46"
+   },
+   {
+    "n": 7,
+    "name": "consumedAt",
+    "type": "message",
+    "ref": "m84"
+   },
+   {
+    "n": 8,
+    "name": "analysis",
+    "type": "message",
+    "ref": "m150"
    }
   ],
   "m145": [
@@ -3710,6 +3758,11 @@
     "n": 1,
     "name": "code",
     "type": "enum"
+   },
+   {
+    "n": 2,
+    "name": "displayName",
+    "type": "string"
    }
   ],
   "m146": [
@@ -3729,6 +3782,17 @@
     "n": 2,
     "name": "location",
     "type": "enum"
+   },
+   {
+    "n": 3,
+    "name": "name",
+    "type": "string"
+   },
+   {
+    "n": 4,
+    "name": "expiryDate",
+    "type": "message",
+    "ref": "m46"
    }
   ],
   "m148": [
@@ -3756,6 +3820,32 @@
     "n": 3,
     "name": "checked",
     "type": "bool"
+   }
+  ],
+  "m150": [
+   {
+    "n": 1,
+    "name": "canonicalName",
+    "type": "string"
+   }
+  ],
+  "m151": [
+   {
+    "n": 1,
+    "name": "canonicalName",
+    "type": "string"
+   }
+  ],
+  "m152": [
+   {
+    "n": 1,
+    "name": "code",
+    "type": "enum"
+   },
+   {
+    "n": 2,
+    "name": "displayName",
+    "type": "string"
    }
   ]
  },

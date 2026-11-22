@@ -318,20 +318,23 @@ export const coreTools = [
     name: 'pantry_get',
     kind: 'read',
     description:
-      'Shows the pantry with storage location, expiry date and daysLeft (negative = expired). Useful to see what needs to be used up before planning.',
+      'Shows the pantry with storage location, expiry date and daysLeft (negative = expired). Useful to see what needs to be used up before planning. With storage places configured (pantry_places), every entry also has its place, and place filters by one ("what is in the garden shed freezer?").',
     schema: z.object({
       includeConsumed: z.boolean().optional().describe('Also include consumed entries, default false (there can be hundreds)'),
       limit: z.number().int().min(1).max(200).default(50).describe('Page size, default 50, max 200'),
       offset: z.number().int().min(0).default(0).describe('Entries to skip; use nextOffset from the previous page'),
       search: z.string().max(100).optional().describe('Only entries whose name contains this text'),
+      place: shortText('place', 100).optional().describe('Only entries in this place (id, name or alias from pantry_places) or Samsung location (fridge, freezer, pantry, "Kühlschrank", ...)'),
     }),
     example: { limit: 10 },
     handler: async (a, sf) => {
-      let items = await sf.pantry({ includeConsumed: a.includeConsumed ?? false });
+      const { items: all, ...filter } = await sf.pantryWithPlaces({ includeConsumed: a.includeConsumed ?? false, place: a.place });
+      let items = all;
       if (a.search) items = items.filter((i) => (i.name ?? '').toLowerCase().includes(a.search.toLowerCase()));
       const page = items.slice(a.offset, a.offset + a.limit);
       const next = a.offset + page.length;
       return {
+        ...filter,
         total: items.length,
         offset: a.offset,
         items: page,
@@ -344,12 +347,13 @@ export const coreTools = [
     example: { names: ['chicken breast'], location: 'freezer' },
     kind: 'write',
     description:
-      'Adds entries to the pantry. IMPORTANT: for ingredients that can go in the fridge OR the freezer (meat, fish, butter), Samsung Food does NOT set an expiry date on its own - pass location here and the shelf life is computed from the food graph (chicken breast: fridge 2 days, freezer 9 months). Ask food_storage_info first if the storage location is unclear. Names that only approximately match a food-graph product (e.g. "oat milk" -> Milk) never get an automatic expiry date; those entries come back with matchedProduct and a warning.',
+      'Adds entries to the pantry. For a shopping trip ("I bought ...", a receipt) use groceries_bought instead: it handles location, expiry date and the shopping list per item. Names are plain food names; never put quantities in them ("Leek", not "Leek (3 stalks)"). IMPORTANT: for ingredients that can go in the fridge OR the freezer (meat, fish, butter), Samsung Food does NOT set an expiry date on its own - pass location here and the shelf life is computed from the food graph (chicken breast: fridge 2 days, freezer 9 months). Ask food_storage_info first if the storage location is unclear. Names that only approximately match a food-graph product (e.g. "oat milk" -> Milk) never get an automatic expiry date; those entries come back with matchedProduct and a warning.',
     schema: z.object({
       names: z.array(shortText('text')).min(1).max(100).describe('e.g. ["chicken breast", "basmati rice"]'),
-      location: z.enum(LOCATIONS).optional().describe('fridge | freezer | pantry - applies to all listed ingredients'),
+      location: z.enum(LOCATIONS).optional().describe('fridge | freezer | pantry | flex (Flex Zone of Samsung fridges) - applies to all listed ingredients'),
+      place: shortText('place', 100).optional().describe('Storage place from pantry_places (id, name or alias); sets the location. Applies to all listed ingredients'),
     }),
-    handler: async (a, sf) => sf.addPantryItems(a.names, { location: a.location }),
+    handler: async (a, sf) => sf.addPantryItemsAt(a.names, { location: a.location, place: a.place }),
   }),
   defineTool({
     name: 'food_storage_info',
@@ -364,14 +368,16 @@ export const coreTools = [
     name: 'pantry_update',
     example: { id: 'abc123', expiryDate: '2026-12-24' },
     kind: 'update',
-    description: 'Changes the expiry date, name or storage location of a pantry entry.',
+    description:
+      'Changes the expiry date, name, storage location or place of a pantry entry. A place (from pantry_places) sets the matching location; the expiry date is not recomputed, pass expiryDate as well when moving between fridge and freezer.',
     schema: z.object({
       id: idSchema(),
       expiryDate: dateSchema().optional().describe('YYYY-MM-DD'),
       name: shortText('name', 300).optional(),
-      location: z.enum(LOCATIONS).optional().describe('fridge | freezer | pantry'),
+      location: z.enum(LOCATIONS).optional().describe('fridge | freezer | pantry | flex'),
+      place: shortText('place', 100).optional().describe('Storage place from pantry_places (id, name or alias)'),
     }),
-    handler: async (a, sf) => sf.updatePantryItem(a),
+    handler: async (a, sf) => sf.updatePantryItemAt(a),
   }),
   defineTool({
     name: 'pantry_consume',

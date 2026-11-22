@@ -1,7 +1,7 @@
 {
   "name": "unofficial-samsung-food-mcp",
   "mcpName": "io.github.derdennis1012/unofficial-samsung-food-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Unofficial MCP server and CLI for Samsung Food (Whisk): meal plan, shopping list, recipes and pantry",
   "keywords": [
     "mcp",

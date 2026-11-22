@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import { SamsungFood } from '../core/client.js';
 import { memoryTokenStore, LOGIN_HINT } from '../core/auth.js';
+import { memoryPlacesStore } from '../core/places.js';
 import { ensureFreshToken } from '../core/session.js';
 import { GrpcError, GrpcWebTransport } from '../core/grpc.js';
 import { ensureSchema, buildSchema } from '../core/schema-build.js';
@@ -107,8 +108,9 @@ export function createHostedServer({ config, store, schema: fixedSchema, transpo
     return building;
   }
   // The renewal warning of the library would carry upstream error text; log a neutral event only.
-  const makeClient = async ({ token, tokenStore, via = transport }) =>
-    new SamsungFood({ schema: await currentSchema(), transport: via, locale: config.locale, token, tokenStore, buildSchema: sharedBuild, warn: () => log('samsung session renewal failed for a grant') });
+  // Storage places are per user; a client without a user (probes) must never fall back to the local places.json.
+  const makeClient = async ({ token, tokenStore, via = transport, placesStore = memoryPlacesStore() }) =>
+    new SamsungFood({ schema: await currentSchema(), transport: via, locale: config.locale, token, tokenStore, placesStore, buildSchema: sharedBuild, warn: () => log('samsung session renewal failed for a grant') });
 
   /** Token store of one grant: the session lives encrypted in the grants row; K stays in memory. */
   function grantStore(gid, key) {
@@ -468,7 +470,9 @@ export function createHostedServer({ config, store, schema: fixedSchema, transpo
     }
     const ts = grantStore(grant.gid, key);
     let client = null;
-    const holder = { get: async () => (client ??= await makeClient({ tokenStore: ts, via: transports.forUser(grant.uid) })) };
+    // Places belong to the user (all connections of one Samsung account share them), not to the grant.
+    const placesStore = { load: () => store.getPlaces(grant.uid), save: (data) => store.putPlaces(grant.uid, data) };
+    const holder = { get: async () => (client ??= await makeClient({ tokenStore: ts, via: transports.forUser(grant.uid), placesStore })) };
     const tools = hostedTools({
       readOnly: Boolean(grant.read_only) || config.readOnly,
       disconnect: async (everything) => {

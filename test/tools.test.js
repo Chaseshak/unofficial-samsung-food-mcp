@@ -8,7 +8,7 @@ import { callTool, listTools, describeError, MAX_TEXT } from '../src/mcp/server.
 import { GrpcError, TransportError } from '../src/core/grpc.js';
 import { z } from 'zod';
 
-const AREAS = ['meal_plan', 'shopping_list', 'recipe', 'collection', 'collections', 'pantry', 'food', 'nutrition', 'foodlog', 'account', 'auth', 'api'];
+const AREAS = ['meal_plan', 'shopping_list', 'recipe', 'collection', 'collections', 'pantry', 'groceries', 'food', 'nutrition', 'foodlog', 'account', 'auth', 'api'];
 
 const LEGACY_NAMES = new Set(['shopping_lists', 'collections_list']);
 

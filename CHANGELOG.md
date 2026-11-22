@@ -6,6 +6,33 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-22
+
+### Added
+
+- `groceries_bought`: records a shopping trip in one call ("I bought ...", a receipt photo). Per
+  item: storage location from the food graph unless given (user words such as "Kühlschrank",
+  "Tiefkühler", "Keller", "Heizraum" are understood), expiry date from the package or the shelf life
+  of that location, an optional English `matchName` for the shelf-life lookup of non-English names,
+  and matching open shopping list items are checked off. The result lists `needsConfirmation`
+  (fridge or freezer for short-lived foods such as meat, or which of several fridges/freezers),
+  `alreadyInPantry` for a second package, and warnings. Quantities are echoed only (Samsung Food
+  pantry entries have no quantity field) and are moved out of names such as "Lauch (3 Stangen)".
+- Storage places: `pantry_places` and `pantry_places_set` manage the user's own places (e.g. a
+  second fridge, the garden shed freezer, the boiler room), each mapped to a Samsung Food location
+  or to `auto` (location per food), with one default per location. `groceries_bought`, `pantry_add`,
+  `pantry_update` and `pantry_get` accept `place`; `pantry_get` shows the place of every entry and
+  filters by it. Places are stored in `places.json` in the config directory (mode 600) and, in the
+  hosted connector, per user in the new `places` table (deleted with the user).
+- The Flex Zone of Samsung fridges (`flex`, location code 4) as a storage location; it uses the
+  fridge shelf life.
+
+### Changed
+
+- The `pantry_add` description points to `groceries_bought` for shopping trips and asks for plain
+  names without quantities.
+- The hosted connector instructions mention `groceries_bought`.
+
 ## [0.1.0] - 2026-11-18
 
 Initial release.

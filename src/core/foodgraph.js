@@ -20,21 +20,32 @@ import { USER_AGENT } from './version.js';
 
 const MAX_AGE_MS = 30 * 24 * 3600 * 1000;
 
-/** Storage location enum of the FoodlistAPI. */
-export const LOCATION = { fridge: 1, freezer: 2, pantry: 3 };
-export const LOCATION_LABEL = { 1: 'Fridge', 2: 'Freezer', 3: 'Pantry' };
-const LOCATION_BY_CODE = { 1: 'fridge', 2: 'freezer', 3: 'pantry' };
+/**
+ * Storage location enum of the FoodlistAPI (ProvisionAPI/GetDictionaries, "food_item_locations").
+ * flex is the Flex Zone of Samsung fridges; the food graph has no shelf life for it, the fridge one is used.
+ */
+export const LOCATION = { fridge: 1, freezer: 2, pantry: 3, flex: 4 };
+export const LOCATION_LABEL = { 1: 'Fridge', 2: 'Freezer', 3: 'Pantry', 4: 'Flex Zone' };
+const LOCATION_BY_CODE = { 1: 'fridge', 2: 'freezer', 3: 'pantry', 4: 'flex' };
 
 const ALIASES = {
-  fridge: 'fridge', refrigerator: 'fridge', cold: 'fridge',
-  freezer: 'freezer', frozen: 'freezer',
-  pantry: 'pantry', cupboard: 'pantry', larder: 'pantry',
+  fridge: 'fridge', refrigerator: 'fridge', cold: 'fridge', chiller: 'fridge',
+  flex: 'flex', 'flex zone': 'flex', 'flex-zone': 'flex', flexzone: 'flex', 'flex-zone fach': 'flex',
+  freezer: 'freezer', frozen: 'freezer', 'deep freezer': 'freezer', 'chest freezer': 'freezer',
+  pantry: 'pantry', cupboard: 'pantry', larder: 'pantry', cellar: 'pantry', basement: 'pantry',
+  cabinet: 'pantry', shelf: 'pantry', 'spice rack': 'pantry', storeroom: 'pantry',
   // German aliases
-  kühlschrank: 'fridge', kuehlschrank: 'fridge', kühl: 'fridge',
-  gefrierschrank: 'freezer', tiefkühler: 'freezer', tiefkuehler: 'freezer',
-  gefrier: 'freezer', tk: 'freezer',
-  vorratsschrank: 'pantry', vorrat: 'pantry', speisekammer: 'pantry',
+  kühlschrank: 'fridge', kühl: 'fridge', kühlfach: 'fridge',
+  gefrierschrank: 'freezer', tiefkühler: 'freezer', gefrier: 'freezer', tk: 'freezer',
+  gefriertruhe: 'freezer', gefrierfach: 'freezer', tiefkühlschrank: 'freezer', tiefkühltruhe: 'freezer',
+  'tk-fach': 'freezer', eisfach: 'freezer', truhe: 'freezer',
+  vorratsschrank: 'pantry', vorrat: 'pantry', speisekammer: 'pantry', vorratskammer: 'pantry',
+  keller: 'pantry', heizraum: 'pantry', gewürzregal: 'pantry', schrank: 'pantry', küchenschrank: 'pantry',
+  regal: 'pantry', abstellraum: 'pantry', hauswirtschaftsraum: 'pantry', getränkekiste: 'pantry',
 };
+// Spellings without umlauts ("kuehlschrank", "gewuerzregal").
+const foldUmlauts = (s) => s.replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+for (const [k, v] of Object.entries(ALIASES)) ALIASES[foldUmlauts(k)] ??= v;
 
 /** "en-US" -> "en-us" (the CDN path is lowercase). */
 export const graphLocale = (locale) => String(locale ?? 'en-US').toLowerCase();
@@ -102,12 +113,13 @@ export async function loadGraph(locale = 'en-US', { fetchImpl = globalThis.fetch
 }
 
 
-/** "Tiefkühler" | "freezer" | 2 -> "freezer" */
+/** "Tiefkühler" | "Heizraum" | "freezer" | 2 -> "freezer" / "pantry"; places the app does not have map to the closest of the three. */
 export function normalizeLocation(value) {
   if (value == null) return null;
   if (typeof value === 'number') return LOCATION_BY_CODE[value] ?? null;
-  const key = String(value).trim().toLowerCase();
-  return ALIASES[key] ?? (LOCATION[key] ? key : null);
+  const key = String(value).trim().toLowerCase().replace(/\s+/g, ' ');
+  if (Object.hasOwn(LOCATION, key)) return key;
+  return (Object.hasOwn(ALIASES, key) ? ALIASES[key] : null) ?? (Object.hasOwn(ALIASES, foldUmlauts(key)) ? ALIASES[foldUmlauts(key)] : null);
 }
 
 export function locationCode(value) {
@@ -206,7 +218,7 @@ const DAYS_PER = { days: 1, weeks: 7, months: 30, years: 365 };
 /** Shelf life in days for a storage location; uses the upper bound. */
 export function shelfLifeDays(entry, location) {
   const loc = normalizeLocation(location);
-  const s = entry?.storing?.[loc];
+  const s = entry?.storing?.[loc] ?? (loc === 'flex' ? entry?.storing?.fridge : undefined);
   if (!s) return null;
   const per = DAYS_PER[String(s.metric).toLowerCase()];
   if (!per) return null;

@@ -8,7 +8,10 @@
  *   users     pseudonymous id (HMAC of the Samsung account id), invite used, created / last seen
  *   grants    user + client + scope, the Samsung session encrypted with the grant key, timestamps
  *   creds     codes and tokens: id, verifier (HMAC), the wrapped grant key, expiry, OAuth metadata
- * No names, e-mail addresses, IP addresses, tool arguments or results.
+ *   places    per user: the storage places the user configured (pantry_places_set) and which
+ *             place each pantry entry is in (entry id -> place id); deleted with the user
+ * No names, e-mail addresses, IP addresses, tool arguments or results (other than the place list a
+ * user saves on purpose).
  */
 
 import fs from 'node:fs';
@@ -77,6 +80,11 @@ CREATE TABLE IF NOT EXISTS creds (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS creds_gid ON creds(gid);
+CREATE TABLE IF NOT EXISTS places (
+  uid TEXT PRIMARY KEY REFERENCES users(uid) ON DELETE CASCADE,
+  data TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
 `;
 
 export function openStore(dataDir, { now = Date.now } = {}) {
@@ -129,6 +137,8 @@ export function openStore(dataDir, { now = Date.now } = {}) {
     grantDropWraps: q('UPDATE creds SET wrap = NULL WHERE gid = ? AND wrap IS NOT NULL'),
     grantDropAccess: q("DELETE FROM creds WHERE gid = ? AND kind = 'access'"),
     expiredWraps: q('UPDATE creds SET wrap = NULL WHERE wrap IS NOT NULL AND expires_at <= ?'),
+    placesGet: q('SELECT data FROM places WHERE uid = ?'),
+    placesPut: q('INSERT INTO places (uid, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(uid) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at'),
   };
 
   const tx = (fn) => {
@@ -170,6 +180,13 @@ export function openStore(dataDir, { now = Date.now } = {}) {
     seeUser: (uid) => st.userSeen.run(now(), uid),
     deleteUser: (uid) => st.userDelete.run(uid).changes === 1,
     listUsers: () => st.userList.all(),
+
+    /** Storage places of a user ({ places, items }) or null. */
+    getPlaces: (uid) => {
+      const row = st.placesGet.get(uid);
+      return row ? JSON.parse(row.data) : null;
+    },
+    putPlaces: (uid, data) => st.placesPut.run(uid, JSON.stringify(data), now()),
 
     getGrant: (gid) => st.grantGet.get(gid) ?? null,
     putGrant: (g) => st.grantPut.run(g.gid, g.uid, g.clientId, g.scope, g.resource, g.readOnly ? 1 : 0, g.session, now(), now()),
