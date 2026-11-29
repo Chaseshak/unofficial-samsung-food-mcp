@@ -16,6 +16,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/derdennis1012/unofficial-samsung-food-mcp" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A520-brightgreen" alt="Node.js 20 or newer">
   <a href="https://derdennis1012.github.io/unofficial-samsung-food-mcp/">Website</a>
+  <a href="https://glama.ai/mcp/servers/derdennis1012/unofficial-samsung-food-mcp"><img src="https://glama.ai/mcp/servers/derdennis1012/unofficial-samsung-food-mcp/badges/score.svg" alt="Unofficial Samsung Food MCP server on Glama"></a>
   <a href="https://buymeacoffee.com/qadsoft"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-support-CF6A17?logo=buymeacoffee&logoColor=white" alt="Buy me a coffee"></a>
 </p>
 
