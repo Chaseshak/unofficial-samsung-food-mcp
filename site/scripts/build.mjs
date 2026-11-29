@@ -108,6 +108,43 @@ function setup() {
   return { opts, panels, css: `<style>${css}{display:block}</style>` };
 }
 
+/* ------------------------------------------------------------------ FAQ */
+// Same wording as docs/faq.md (shortened). Rendered as visible <details> and as FAQPage JSON-LD.
+export const FAQ = [
+  ['Is this the official Samsung Food or Whisk API?', 'No. Samsung Food has no public API. This is an independent open source project, not affiliated with, endorsed by or supported by Samsung or Whisk. It talks to the same private API as the web app, with your own session.'],
+  ['Can I use Samsung Food in ChatGPT or Claude?', 'Yes. Add the MCP server to Claude Desktop, Claude Code, Cursor or VS Code, or connect ChatGPT and claude.ai to the hosted remote connector over OAuth. Your assistant can then plan your meals, fill the shopping list, import recipes and track your pantry.'],
+  ['Can my Samsung Food account be banned?', 'Using the private API may violate Samsung Food’s Terms of Service, and Samsung could restrict an account for it. There is no guarantee either way. Use it at your own risk, ideally with an account you can afford to lose, and not for scraping or bulk automation.'],
+  ['What does it do on my machine?', 'It runs as a local process, either the sf command or an MCP server that your AI client starts over stdio. It calls the same servers as the Samsung Food web app with your token and stores a few files in ~/.samsung-food. The stdio server opens no network port.'],
+  ['Is there telemetry?', 'No. The code contains no analytics, tracking or reporting, and makes no network calls other than to app.samsungfood.com, cdn.whisk.com and login.whisk.com.'],
+  ['Can the AI delete my data?', 'Write and destructive tools change your real account, including shared lists and meal plans. Every tool is annotated read-only, write or destructive in MCP, so clients that support approval prompts can ask before running them.'],
+];
+
+const faqHtml = () =>
+  FAQ.map(([q, a]) => `<details class="group border-t border-line py-5 last:border-b"><summary class="flex cursor-pointer list-none items-center justify-between gap-6 font-display text-[19px] font-semibold tracking-[-0.02em] sm:text-[21px]">${esc(q)}<span class="text-clay-ink transition-transform group-open:rotate-45" aria-hidden="true">+</span></summary><p class="mt-3 max-w-[60ch] text-[15.5px] leading-relaxed text-ink-2">${esc(a)}</p></details>`).join('\n      ');
+
+const jsonLd = () => {
+  const app = {
+    '@type': 'SoftwareApplication',
+    name: 'Unofficial Samsung Food MCP',
+    alternateName: ['Samsung Food MCP server', 'sf'],
+    description: 'Unofficial MCP server, CLI and local HTTP API for Samsung Food (Whisk): meal plan, shopping list, recipes and pantry from ChatGPT, Claude, Cursor or the terminal.',
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'macOS, Linux, Windows (Node.js 20 or newer)',
+    url: SITE_URL,
+    downloadUrl: 'https://www.npmjs.com/package/unofficial-samsung-food-mcp',
+    codeRepository: REPO,
+    license: 'https://opensource.org/licenses/MIT',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    author: { '@type': 'Person', name: 'Dennis Bölling', url: 'https://github.com/derdennis1012' },
+  };
+  const faq = {
+    '@type': 'FAQPage',
+    mainEntity: FAQ.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })),
+  };
+  return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [app, faq] }).replace(/</g, '\\u003c')}</script>`;
+};
+
 /* ------------------------------------------------------------------ build */
 function copyDir(from, to) {
   if (!fs.existsSync(from)) return;
@@ -152,6 +189,8 @@ export function build() {
     'setup-opts': s.opts,
     'setup-panels': s.panels,
     'setup-css': s.css,
+    faq: faqHtml(),
+    jsonld: jsonLd(),
     mark: markInner(),
   };
   for (const page of ['index.html', '404.html']) {

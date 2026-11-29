@@ -17,4 +17,6 @@
 Project pages: [README](../README.md), [CONTRIBUTING](../CONTRIBUTING.md), [ROADMAP](../ROADMAP.md),
 [SECURITY](../SECURITY.md), [CHANGELOG](../CHANGELOG.md).
 
+Support the project: [Buy me a coffee](https://buymeacoffee.com/qadsoft).
+
 `tools.md` is generated. Do not edit it by hand; run `npm run docs:tools`.

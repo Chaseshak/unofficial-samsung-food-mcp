@@ -180,7 +180,7 @@ export function createHostedServer({ config, store, schema: fixedSchema, transpo
 
   const footer = () => {
     const op = config.operator ? `${escapeHtml(config.operator)} · ` : '';
-    return `${op}<a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/imprint">Imprint</a> · <a href="/disconnect">Disconnect and delete my data</a><br>Unofficial connector, not affiliated with Samsung. Open source: <a href="https://github.com/derdennis1012/unofficial-samsung-food-mcp">unofficial-samsung-food-mcp</a>.`;
+    return `${op}<a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/imprint">Imprint</a> · <a href="/disconnect">Disconnect and delete my data</a><br>Unofficial connector, not affiliated with Samsung. Open source: <a href="https://github.com/derdennis1012/unofficial-samsung-food-mcp">unofficial-samsung-food-mcp</a>. <a href="https://buymeacoffee.com/qadsoft" target="_blank" rel="noopener">Buy me a coffee</a>.`;
   };
   const page = (res, status, title, html) => {
     const n = newScriptNonce();

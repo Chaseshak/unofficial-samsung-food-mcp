@@ -72,6 +72,22 @@ export async function run(ctx) {
   } finally {
     if (ids.length) await ctx.raw('pantry_consume', { itemIds: ids, action: 'delete' });
   }
+
+  // groceries_bought: one throwaway item with an explicit date; checking off the shopping list is
+  // skipped so no real list item is touched
+  const bought = `${ctx.prefix}-bought`;
+  let boughtIds = [];
+  try {
+    const res = await ctx.call('groceries_bought', { items: [{ name: bought, location: 'pantry', expiryDate: ctx.futureDate() }], checkOffShoppingList: false });
+    const entry = res.added?.[0];
+    ctx.assert(entry?.id, `groceries_bought added an entry (${JSON.stringify(res).slice(0, 200)})`);
+    boughtIds = [entry.id];
+    ctx.assert(entry.location === 'pantry' && entry.expiryDate === ctx.futureDate(), `groceries_bought kept location and package date (${JSON.stringify(entry)})`);
+    const mine = (await pantry(ctx, { search: bought })).find((i) => i.id === entry.id);
+    ctx.assert(mine?.expiryDate === ctx.futureDate(), 'groceries_bought entry is in the pantry');
+  } finally {
+    if (boughtIds.length) await ctx.raw('pantry_consume', { itemIds: boughtIds, action: 'delete' });
+  }
 }
 
 export async function cleanup(ctx) {

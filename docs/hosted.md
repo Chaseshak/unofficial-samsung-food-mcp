@@ -219,9 +219,11 @@ users reconnect without one.
 process runs with umask 077 and the Docker volume is mode 700): registered OAuth clients (name, redirect
 URIs, secret verifier), invite HMACs and counters, users as pseudonymous ids (HMAC of the Samsung
 account id) with timestamps, connections (client, scope, read-only flag, timestamps and the
-**encrypted** Samsung session), and verifiers plus wrapped keys of issued codes and tokens. No
-names, e-mail addresses, IP addresses, tool arguments or results. The log has method, path, status
-and duration only.
+**encrypted** Samsung session), verifiers plus wrapped keys of issued codes and tokens, and the
+`places` table: per user the storage places set with `pantry_places_set` (name, aliases, mapped
+location) and which place each pantry entry is in (entry id to place id), as plain JSON. It is
+deleted with the user. Otherwise no names, e-mail addresses, IP addresses, tool arguments or
+results. The log has method, path, status and duration only.
 
 **Encryption.** Each connection has a random 256-bit key K. The Samsung session is encrypted with K
 (AES-256-GCM, bound to the connection id). K is not stored: for every live code, access token and

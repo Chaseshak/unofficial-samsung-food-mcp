@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-11-22
+## [0.2.0] - 2026-11-29
 
 ### Added
 
@@ -32,6 +32,8 @@ All notable changes to this project are documented here. The format follows
 - The `pantry_add` description points to `groceries_bought` for shopping trips and asks for plain
   names without quantities.
 - The hosted connector instructions mention `groceries_bought`.
+- Project site, README and package metadata describe the project for search (FAQ, structured data,
+  sitemap, keywords). A "Buy me a coffee" link was added to the README, the site and the hosted pages.
 
 ## [0.1.0] - 2026-11-18
 

@@ -3,18 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Unofficial Samsung Food MCP · Plan your week from your AI assistant</title>
-  <meta name="description" content="Tell your assistant what you feel like eating. An unofficial MCP server, CLI and local HTTP API that plans your Samsung Food week, fills the shopping list, imports recipes and tracks pantry expiry dates.">
+  <title>Samsung Food MCP server for ChatGPT and Claude · meal plan, shopping list, pantry</title>
+  <meta name="description" content="Unofficial Samsung Food MCP server, CLI and local API (Whisk). Use Samsung Food in ChatGPT, Claude and Cursor: plan your week, fill the shopping list, import recipes, track pantry expiry. Open source, MIT.">
+  <meta name="keywords" content="Samsung Food MCP server, Samsung Food API, Whisk API, meal planner ChatGPT, Samsung Food ChatGPT, Claude meal plan, model context protocol, MCP, shopping list, pantry">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="{{SITE_URL}}">
   <meta name="theme-color" content="#fbf8f2">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Unofficial Samsung Food MCP">
-  <meta property="og:description" content="Tell your assistant what you feel like eating. Your week, your list and your pantry follow.">
+  <meta property="og:site_name" content="Unofficial Samsung Food MCP">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Samsung Food MCP server for ChatGPT and Claude">
+  <meta property="og:description" content="Tell your assistant what you feel like eating. Your Samsung Food week, shopping list and pantry follow. Unofficial, open source.">
   <meta property="og:url" content="{{SITE_URL}}">
   <meta property="og:image" content="{{SITE_URL}}og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Unofficial Samsung Food MCP: plan your week from your AI assistant">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Samsung Food MCP server for ChatGPT and Claude">
+  <meta name="twitter:description" content="Plan your week, fill the shopping list and track your pantry from your AI assistant. Unofficial, open source.">
+  <meta name="twitter:image" content="{{SITE_URL}}og.png">
+  <meta name="twitter:image:alt" content="Unofficial Samsung Food MCP: plan your week from your AI assistant">
+  <!--@jsonld-->
   <link rel="icon" href="{{BASE}}favicon.svg" type="image/svg+xml">
   <link rel="icon" href="{{BASE}}favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="{{BASE}}apple-touch-icon.png">
@@ -41,6 +51,7 @@
       <li><a class="hover:text-ink" href="#pantry">Pantry</a></li>
       <li><a class="hover:text-ink" href="#clients">Clients</a></li>
       <li><a class="hover:text-ink" href="{{DOCS}}README.md">Docs</a></li>
+      <li class="hidden lg:list-item"><a class="underline decoration-clay decoration-2 underline-offset-[6px] hover:text-ink" href="https://buymeacoffee.com/qadsoft" rel="noopener">Buy me a coffee</a></li>
     </ul>
     <a href="#setup" class="btn btn-primary ml-auto !h-10 shrink-0 !px-3.5 !text-[14px] whitespace-nowrap md:ml-0 sm:!px-4 sm:!text-[14.5px]">Set it up</a>
   </nav>
@@ -52,7 +63,7 @@
 <section class="pt-14 pb-20 sm:pt-20 lg:pb-28" aria-labelledby="hero-title">
   <div class="wrap text-center">
     <h1 id="hero-title" class="display mx-auto max-w-[14ch] text-[42px] sm:text-[64px] lg:max-w-[20ch] lg:text-[80px]" data-reveal>Tell your assistant what you feel like eating.</h1>
-    <p class="lede mx-auto mt-6 max-w-[38rem] sm:mt-7" data-reveal style="--d:80ms">Your week, your shopping list and your pantry follow. An unofficial MCP server, CLI and local API for your Samsung Food account.</p>
+    <p class="lede mx-auto mt-6 max-w-[38rem] sm:mt-7" data-reveal style="--d:80ms">Your week, your shopping list and your pantry follow. An unofficial Samsung Food MCP server, CLI and local API (Whisk) that works in ChatGPT, Claude and Cursor.</p>
     <div class="mt-9 flex flex-wrap items-center justify-center gap-3" data-reveal style="--d:140ms">
       <a href="#setup" class="btn btn-primary">Set it up in one command <span class="arr" aria-hidden="true">→</span></a>
       <a href="{{REPO}}" class="btn btn-quiet"><svg class="size-[18px]" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Source on GitHub</a>
@@ -433,6 +444,17 @@ Meal plan 2026-11-19 to 2026-11-21
   </div>
 </section>
 
+<!-- ================================================================ faq -->
+<section id="faq" class="border-t border-line py-20 sm:py-24" aria-labelledby="faq-title">
+  <div class="wrap grid grid-cols-1 gap-10 lg:grid-cols-12">
+    <h2 id="faq-title" class="font-display text-[30px] leading-[1.05] font-semibold tracking-[-0.025em] sm:text-[38px] lg:col-span-4" data-reveal>Questions people ask.</h2>
+    <div class="lg:col-span-8" data-reveal style="--d:80ms">
+      <!--@faq-->
+      <p class="mt-6 text-[14.5px] text-muted">More in the <a class="link" href="{{DOCS}}faq.md">full FAQ</a>, the <a class="link" href="{{DOCS}}tools.md">tool reference</a> and the <a class="link" href="{{DOCS}}hosted.md">hosted connector guide</a> for ChatGPT and claude.ai.</p>
+    </div>
+  </div>
+</section>
+
 <!-- ================================================================ disclaimer -->
 <section class="pb-20 sm:pb-24" aria-labelledby="disclaimer-title">
   <div class="wrap">
@@ -473,6 +495,7 @@ Meal plan 2026-11-19 to 2026-11-21
   </div>
   <div class="wrap border-t border-white/10 py-5 text-[13.5px] text-on-dark-2">
     Made by Dennis Bölling · <a class="underline hover:text-on-dark" href="https://qadsoft.dev/projects/samsung-food-mcp">qadsoft.dev</a> · <a class="underline hover:text-on-dark" href="https://github.com/derdennis1012">GitHub</a>
+    · <a class="underline hover:text-on-dark" href="https://buymeacoffee.com/qadsoft" rel="noopener">Buy me a coffee</a>
   </div>
 </footer>
 </body>

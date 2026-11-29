@@ -8,7 +8,7 @@
 <h1 align="center">Unofficial Samsung Food MCP</h1>
 
 <p align="center">
-  Unofficial MCP server, CLI and local HTTP API for Samsung Food: meal plan, shopping list, recipes and pantry from your AI client or terminal.
+  Unofficial Samsung Food MCP server, CLI and local HTTP API (Whisk): meal plan, shopping list, recipes and pantry from ChatGPT, Claude, Cursor or your terminal.
 </p>
 
 <p align="center">
@@ -16,6 +16,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/derdennis1012/unofficial-samsung-food-mcp" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A520-brightgreen" alt="Node.js 20 or newer">
   <a href="https://derdennis1012.github.io/unofficial-samsung-food-mcp/">Website</a>
+  <a href="https://buymeacoffee.com/qadsoft"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-support-CF6A17?logo=buymeacoffee&logoColor=white" alt="Buy me a coffee"></a>
 </p>
 
 > **Disclaimer.** This project is unofficial. It is not affiliated with,
@@ -49,6 +50,17 @@ Example prompts for an AI client: "Plan dinners for next week from my saved reci
 ingredients on my shopping list", "What in my pantry expires this week?", "Import this recipe URL", "I bought milk, 500 g chicken breast,
 pasta, frozen peas and butter" (or a photo of the receipt: one `groceries_bought` call adds
 everything to the pantry with location and expiry date and checks it off the shopping list).
+
+## Use Samsung Food in ChatGPT / Claude
+
+Samsung Food (formerly Whisk) has no public API, so ChatGPT and Claude cannot reach it on their own.
+This Samsung Food MCP server (Model Context Protocol) closes that gap: your assistant can plan a
+meal plan, fill the shopping list, import recipes and track pantry expiry dates in your own account.
+
+- **Claude Desktop, Claude Code, Cursor, VS Code:** run the server locally with `npx` (quick start below).
+- **ChatGPT and claude.ai:** these need a remote MCP server with OAuth. This repository includes one
+  (`sf host`, see [docs/hosted.md](docs/hosted.md)) that you can self-host.
+- **Scripts and automations:** the local [HTTP API](docs/http-api.md) with OpenAPI, for Home Assistant, n8n or Shortcuts.
 
 ## Quick start
 
@@ -174,6 +186,10 @@ small hand-made schema fixture for the offline tests. No telemetry. Details:
 - Changes: [CHANGELOG.md](CHANGELOG.md). Conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - License: MIT, see [LICENSE](LICENSE). It covers the code in this repository only and grants no
   rights to Samsung Food, its API, data or trademarks.
+
+## Support
+
+The project is free and stays free. If it saves you time, you can [buy me a coffee](https://buymeacoffee.com/qadsoft). Bug reports, ideas and pull requests help just as much.
 
 ## Author
 
