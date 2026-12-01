@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { today } from '../core/client.js';
 import { loginWithCredential, authStatus } from '../core/session.js';
-import { defineTool, idSchema, idList, dateSchema, mealTimeSchema, shortText, LOCATIONS } from './util.js';
+import { defineTool, idSchema, idList, dateSchema, mealTimeSchema, shortText, instructionStepSchema, LOCATIONS } from './util.js';
 
 /**
  * Methods api_call refuses: everything on the login/session service and the methods that change
@@ -246,7 +246,7 @@ export const coreTools = [
     name: 'recipe_get',
     example: { recipeId: '101abc' },
     kind: 'read',
-    description: 'Fetches a recipe with ingredients, instructions and nutrition.',
+    description: 'Fetches a recipe with ingredients, instructions, step-linked ingredients (when present) and nutrition.',
     schema: z.object({ recipeId: idSchema() }),
     handler: async (a, sf) => sf.recipe(a.recipeId),
   }),
@@ -274,13 +274,18 @@ export const coreTools = [
   }),
   defineTool({
     name: 'recipe_create',
-    example: { name: 'Test soup', ingredients: ['1 onion'], instructions: ['Cook.'] },
+    example: { name: 'Test soup', ingredients: ['1 onion'], instructions: [{ text: 'Cook.', ingredients: ['1 onion'] }] },
     kind: 'write',
-    description: 'Creates a custom recipe. With recipeId an existing recipe is overwritten.',
+    description:
+      'Creates a custom recipe. With recipeId an existing recipe is overwritten. Each instruction step can be a plain string or an object { text, ingredients } linking exact lines from the ingredients list to that step (or ingredientIndexes for 0-based indexes when duplicate ingredient lines exist).',
     schema: z.object({
       name: shortText('name', 300),
       ingredients: z.array(shortText('ingredient', 300)).min(1).max(200).describe('one ingredient per line, e.g. "400 g hokkaido pumpkin"'),
-      instructions: z.array(shortText('step', 2000)).max(200).optional(),
+      instructions: z
+        .array(instructionStepSchema())
+        .max(200)
+        .optional()
+        .describe('plain step strings, or { text, ingredients } objects linking lines from ingredients (or ingredientIndexes)'),
       description: z.string().max(2000).optional(),
       servings: z.number().int().min(1).max(1000).optional(),
       cookTime: z.number().int().min(0).max(100000).optional().describe('Minutes'),

@@ -310,6 +310,168 @@ test('updateRecipe sends back step images, intents, ingredient links, videos and
   assert.equal(out.warnings, undefined);
 });
 
+test('saveRecipe and updateRecipe link ingredients to steps by text or index, and recipe() surfaces stepIngredients', async () => {
+  const F = (n, name, type, extra = {}) => ({ n, name, type, ...extra });
+  const stepSchema = {
+    rpcs: {
+      [`${R}RecipeAPI/SaveRecipe`]: {
+        request: [F(1, 'recipeId', 'string'), F(2, 'payload', 'message', { ref: 'payload' }), F(5, 'recipeMask', 'message', { ref: 'mask' })],
+        response: [F(1, 'recipe', 'message', { ref: 'recipe' })],
+      },
+      [`${R}RecipeAPI/GetRecipe`]: {
+        request: [F(1, 'recipeId', 'string'), F(2, 'recipeMask', 'message', { ref: 'mask' })],
+        response: [F(1, 'recipe', 'message', { ref: 'recipe' })],
+      },
+      [`${R}RecipeAPI/UpdateRecipe`]: {
+        request: [F(1, 'recipeId', 'string'), F(2, 'recipeMask', 'message', { ref: 'mask' }), F(3, 'updateMask', 'message', { ref: 'mask' }), F(4, 'payload', 'message', { ref: 'payload' })],
+        response: [F(2, 'recipe', 'message', { ref: 'recipe' })],
+      },
+    },
+    messages: {
+      mask: [F(1, 'paths', 'string', { repeated: true })],
+      ing: [F(1, 'text', 'string'), F(3, 'id', 'string')],
+      normIng: [F(1, 'id', 'string'), F(3, 'sourceText', 'string'), F(4, 'rawId', 'string')],
+      rInstr: [F(1, 'steps', 'message', { ref: 'rStep', repeated: true })],
+      rStep: [F(1, 'text', 'string'), F(3, 'analysis', 'message', { ref: 'rAnalysis' })],
+      rAnalysis: [F(2, 'ingredientIds', 'string', { repeated: true })],
+      wStep: [F(1, 'text', 'string'), F(5, 'rawIngredientIds', 'string', { repeated: true })],
+      user: [F(1, 'owner', 'bool')],
+      payload: [
+        F(1, 'name', 'string'), F(3, 'ingredients', 'message', { ref: 'ing', repeated: true }),
+        F(4, 'instructions', 'message', { ref: 'wStep', repeated: true }), F(9, 'language', 'string'),
+      ],
+      recipe: [
+        F(1, 'id', 'string'), F(2, 'name', 'string'), F(4, 'ingredients', 'message', { ref: 'ing', repeated: true }),
+        F(5, 'instructions', 'message', { ref: 'rInstr' }), F(11, 'normalizedIngredients', 'message', { ref: 'normIng', repeated: true }),
+        F(16, 'language', 'string'), F(17, 'user', 'message', { ref: 'user' }),
+      ],
+    },
+  };
+
+  const calls = [];
+  let storedRecipe = {
+    id: '107toast',
+    name: 'Buttered Toast',
+    language: 'en',
+    user: { owner: true },
+    ingredients: [
+      { id: '0', text: '2 slices sourdough bread' },
+      { id: '1', text: '1 tbsp salted butter' },
+      { id: '2', text: '1 pinch flaky sea salt' },
+    ],
+    normalizedIngredients: [
+      { id: 'h0:0:0', rawId: '0', sourceText: '2 slices sourdough bread' },
+      { id: 'h1:1:0', rawId: '1', sourceText: '1 tbsp salted butter' },
+      { id: 'h2a:2:0', rawId: '2', sourceText: '1 pinch flaky sea salt' },
+      { id: 'h2b:2:1', rawId: '2', sourceText: '1 pinch flaky sea salt' },
+    ],
+    instructions: {
+      steps: [
+        { text: 'Toast bread.', analysis: { ingredientIds: ['h0:0:0'] } },
+        { text: 'Add butter and salt.', analysis: { ingredientIds: ['h1:1:0', 'h2a:2:0', 'h2b:2:1'] } },
+      ],
+    },
+  };
+
+  const sf = new SamsungFood({
+    schema: stepSchema,
+    token: 'fake',
+    transport: {
+      call: async (method, payload) => {
+        const rpc = sf.codec.rpc(method);
+        calls.push({ method, request: sf.codec.decodeMessage(rpc.request, payload) });
+        return sf.codec.encodeMessage(rpc.response, { recipe: storedRecipe });
+      },
+    },
+  });
+
+  // 1. saveRecipe links steps by exact ingredient text (case-insensitive) and assigns raw ids
+  await sf.saveRecipe({
+    name: 'Buttered Toast',
+    ingredients: ['2 slices sourdough bread', '1 tbsp salted butter', '1 pinch flaky sea salt'],
+    instructions: [
+      { text: 'Toast bread.', ingredients: ['2 SLICES SOURDOUGH BREAD'] },
+      { text: 'Add butter and salt.', ingredients: ['1 tbsp salted butter', '1 pinch flaky sea salt'] },
+      'Serve warm.',
+    ],
+  });
+  assert.deepEqual(calls[0].request.payload.ingredients, [
+    { id: '0', text: '2 slices sourdough bread' },
+    { id: '1', text: '1 tbsp salted butter' },
+    { id: '2', text: '1 pinch flaky sea salt' },
+  ]);
+  assert.deepEqual(calls[0].request.payload.instructions, [
+    { text: 'Toast bread.', rawIngredientIds: ['0'] },
+    { text: 'Add butter and salt.', rawIngredientIds: ['1', '2'] },
+    { text: 'Serve warm.' },
+  ]);
+
+  // 2. saveRecipe supports ingredientIndexes for duplicate ingredient lines
+  await sf.saveRecipe({
+    name: 'Layered Pasta',
+    ingredients: ['1 tsp salt', '200 g pasta', '1 tsp salt'],
+    instructions: [
+      { text: 'Boil pasta in salted water.', ingredientIndexes: [0, 1] },
+      { text: 'Finish with remaining salt.', ingredientIndexes: [2] },
+    ],
+  });
+  assert.deepEqual(calls[1].request.payload.instructions, [
+    { text: 'Boil pasta in salted water.', rawIngredientIds: ['0', '1'] },
+    { text: 'Finish with remaining salt.', rawIngredientIds: ['2'] },
+  ]);
+
+  // 3. validation errors fail loudly instead of silently dropping links
+  await assert.rejects(
+    () => sf.saveRecipe({ name: 'Bad', ingredients: ['1 onion'], instructions: [{ text: 'Chop', ingredients: ['2 onions'] }] }),
+    /did not match any recipe ingredient/,
+  );
+  await assert.rejects(
+    () => sf.saveRecipe({ name: 'Dup', ingredients: ['1 tsp salt', '1 tsp salt'], instructions: [{ text: 'Season', ingredients: ['1 tsp salt'] }] }),
+    /appears multiple times.*ingredientIndexes/,
+  );
+  await assert.rejects(
+    () => sf.saveRecipe({ name: 'Oob', ingredients: ['1 onion'], instructions: [{ text: 'Chop', ingredientIndexes: [5] }] }),
+    /out of range/,
+  );
+  await assert.rejects(
+    () => sf.saveRecipe({ name: 'Both', ingredients: ['1 onion'], instructions: [{ text: 'Chop', ingredients: ['1 onion'], ingredientIndexes: [0] }] }),
+    /not both/,
+  );
+
+  // 4. updateRecipe can link steps against existing ingredients without resending ingredients
+  calls.length = 0;
+  await sf.updateRecipe('107toast', {
+    instructions: [
+      { text: 'Toast bread with salt.', ingredients: ['2 slices sourdough bread', '1 pinch flaky sea salt'] },
+      { text: 'Spread butter.', ingredientIndexes: [1] },
+    ],
+  });
+  assert.deepEqual(calls[1].request.payload.ingredients, [
+    { id: '0', text: '2 slices sourdough bread' },
+    { id: '1', text: '1 tbsp salted butter' },
+    { id: '2', text: '1 pinch flaky sea salt' },
+  ]);
+  assert.deepEqual(calls[1].request.payload.instructions, [
+    { text: 'Toast bread with salt.', rawIngredientIds: ['0', '2'] },
+    { text: 'Spread butter.', rawIngredientIds: ['1'] },
+  ]);
+
+  // 5. replacing ingredients without instructions clears stale rawIngredientIds
+  calls.length = 0;
+  await sf.updateRecipe('107toast', { ingredients: ['1 bagel', '2 tbsp cream cheese'] });
+  assert.deepEqual(calls[1].request.payload.instructions, [{ text: 'Toast bread.' }, { text: 'Add butter and salt.' }]);
+
+  // 6. recipe() surfaces resolved and deduplicated stepIngredients, and omits it when unlinked
+  const full = await sf.recipe('107toast');
+  assert.deepEqual(full.stepIngredients, [
+    { step: 1, ingredients: ['2 slices sourdough bread'], ingredientIndexes: [0] },
+    { step: 2, ingredients: ['1 tbsp salted butter', '1 pinch flaky sea salt'], ingredientIndexes: [1, 2] },
+  ]);
+  storedRecipe = { ...storedRecipe, instructions: { steps: [{ text: 'Plain step.' }] } };
+  const unlinked = await sf.recipe('107toast');
+  assert.equal(unlinked.stepIngredients, undefined);
+});
+
 test('rateRecipe, postReview, getReview, deleteReview', async () => {
   const review = (liked) => ({ review: { id: 'rev1', recipeId: '107r', rating: liked ? { liked: true } : {}, user: { isMe: true } } });
   const { sf, calls } = mockClient({

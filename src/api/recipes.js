@@ -5,7 +5,7 @@
  * All methods return small normalized objects instead of the raw protobuf trees.
  */
 
-import { MASK, MEAL_TIME, MEAL_TIME_LABEL, toMealTime, toProtoDate, fromProtoDate, tidyNumber } from '../core/client.js';
+import { MASK, MEAL_TIME, MEAL_TIME_LABEL, toMealTime, toProtoDate, fromProtoDate, tidyNumber, resolveRecipeSteps } from '../core/client.js';
 
 const RECIPE_API = 'whisk.x.recipe.v1.RecipeAPI/';
 const REVIEW_API = 'whisk.x.recipe.v1.RecipeReviewAPI/';
@@ -179,7 +179,14 @@ export const methods = {
     if (description !== undefined) payload.description = description;
     if (!payload.description) delete payload.description;
     if (ingredients) payload.ingredients = ingredients.map(txt);
-    if (instructions) payload.instructions = instructions.map(txt);
+    if (instructions) {
+      const resolved = resolveRecipeSteps(instructions, payload.ingredients ?? []);
+      payload.ingredients = resolved.ingredients;
+      payload.instructions = resolved.instructions;
+    } else if (ingredients && payload.instructions?.length) {
+      // Replacing ingredients without updating instructions invalidates carried-over rawIngredientIds.
+      payload.instructions = payload.instructions.map(({ rawIngredientIds: _drop, ...step }) => step);
+    }
     if (images) payload.images = images.map((u) => ({ url: u }));
     payload.ingredients ??= [];
     payload.instructions ??= [];
