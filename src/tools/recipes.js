@@ -5,7 +5,7 @@
 
 import { z } from 'zod';
 import { today } from '../core/client.js';
-import { defineTool, idSchema, dateSchema, mealTimeSchema, shortText, limitSchema } from './util.js';
+import { defineTool, idSchema, dateSchema, mealTimeSchema, shortText, limitSchema, instructionStepSchema } from './util.js';
 
 const cursorSchema = () =>
   z.string().min(1).max(4000).describe('nextCursor of the previous page, to get the next page');
@@ -19,14 +19,19 @@ export const tools = [
     name: 'recipe_update',
     kind: 'update',
     description:
-      'Changes fields of one of YOUR OWN recipes (created with recipe_create or imported); everything not passed stays as it is. Passing ingredients or instructions replaces the whole list. Recipes of other users are rejected. The returned recipe.id is the one to use from now on (normally unchanged).',
+      'Changes fields of one of YOUR OWN recipes (created with recipe_create or imported); everything not passed stays as it is. Passing ingredients or instructions replaces the whole list. Each instruction step can be a plain string or { text, ingredients } linking exact lines from the recipe ingredients list (existing or newly passed), or { text, ingredientIndexes } for 0-based indexes. Recipes of other users are rejected. The returned recipe.id is the one to use from now on (normally unchanged).',
     example: { recipeId: '107abc', name: 'Pumpkin soup', servings: 4, instructions: ['Chop the pumpkin', 'Simmer for 20 minutes'] },
     schema: z.object({
       recipeId: idSchema('recipe ID').describe('ID of your own recipe, from recipe_search or recipe_create'),
       name: shortText('name', 300).optional(),
       description: z.string().max(2000).optional(),
       ingredients: z.array(shortText('ingredient', 300)).min(1).max(200).optional().describe('one ingredient per line, e.g. "400 g hokkaido pumpkin"; replaces the list'),
-      instructions: z.array(shortText('step', 2000)).min(1).max(200).optional().describe('replaces the steps'),
+      instructions: z
+        .array(instructionStepSchema())
+        .min(1)
+        .max(200)
+        .optional()
+        .describe('replaces the steps; plain strings or { text, ingredients } objects linking lines from ingredients (or ingredientIndexes)'),
       servings: z.number().int().min(1).max(1000).optional(),
       cookTime: z.number().int().min(0).max(100000).optional().describe('Minutes'),
       prepTime: z.number().int().min(0).max(100000).optional().describe('Minutes'),
