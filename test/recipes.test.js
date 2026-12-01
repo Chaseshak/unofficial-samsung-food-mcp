@@ -231,13 +231,15 @@ test('updateRecipe sends back step images, intents, ingredient links, videos and
       mask: [F(1, 'paths', 'string', { repeated: true })],
       dict,
       ing: [F(1, 'text', 'string'), F(2, 'group', 'string'), F(3, 'id', 'string')],
+      normIng: [F(1, 'id', 'string'), F(4, 'rawId', 'string')],
       img: [F(1, 'url', 'string'), F(2, 'width', 'int32'), F(3, 'height', 'int32')],
       ai: [F(1, 'personalized', 'bool'), F(2, 'generatedFromScan', 'bool')],
       video: [F(1, 'youtubeVideo', 'message', { ref: 'yt' })],
       yt: [F(1, 'id', 'string')],
       recipe: [
         F(1, 'id', 'string'), F(2, 'name', 'string'), F(4, 'ingredients', 'message', { ref: 'ing', repeated: true }),
-        F(5, 'instructions', 'message', { ref: 'rInstr' }), F(14, 'language', 'string'), F(15, 'user', 'message', { ref: 'user' }),
+        F(5, 'instructions', 'message', { ref: 'rInstr' }), F(11, 'normalizedIngredients', 'message', { ref: 'normIng', repeated: true }),
+        F(14, 'language', 'string'), F(15, 'user', 'message', { ref: 'user' }),
         F(16, 'nutrition', 'message', { ref: 'img' }), F(29, 'videos', 'message', { ref: 'video', repeated: true }), F(31, 'aiFeatures', 'message', { ref: 'ai' }),
       ],
       user: [F(1, 'owner', 'bool')],
@@ -272,14 +274,19 @@ test('updateRecipe sends back step images, intents, ingredient links, videos and
           language: 'en',
           user: { owner: true },
           nutrition: { url: 'read-only' },
-          ingredients: [{ id: 'i0', text: '1 onion' }],
+          ingredients: [{ id: '0', text: '1 onion' }, { id: '1', text: '1 tsp salt and pepper' }],
+          normalizedIngredients: [
+            { id: 'hash0:0:0', rawId: '0' },
+            { id: 'hash1a:1:0', rawId: '1' },
+            { id: 'hash1b:1:1', rawId: '1' },
+          ],
           instructions: {
             steps: [
               {
                 text: 'Chop',
                 image: { url: 'https://img/step.jpg', width: 10, height: 20 },
                 analysis: {
-                  ingredientIds: ['i0'],
+                  ingredientIds: ['hash0:0:0', 'hash1a:1:0', 'hash1b:1:1'],
                   intents: [{ device: { name: { name: 'oven' } }, mode: { name: 'bake', displayName: 'Bake' }, attributes: [{ type: 1, name: { name: 'temperature' }, intValue: { value: 180, unit: { name: 'celsius' } } }] }],
                 },
               },
@@ -295,12 +302,12 @@ test('updateRecipe sends back step images, intents, ingredient links, videos and
   const out = await sf.updateRecipe('107own', { name: 'Better soup' });
   const sent = calls[1].request.payload;
   assert.equal(sent.name, 'Better soup');
-  assert.deepEqual(sent.ingredients, [{ id: 'i0', text: '1 onion' }]);
+  assert.deepEqual(sent.ingredients, [{ id: '0', text: '1 onion' }, { id: '1', text: '1 tsp salt and pepper' }]);
   assert.deepEqual(sent.instructions, [
     {
       text: 'Chop',
       image: { url: 'https://img/step.jpg', width: 10, height: 20 },
-      rawIngredientIds: ['i0'],
+      rawIngredientIds: ['0', '1'],
       intents: [{ device: 'oven', mode: 'bake', attributes: [{ name: 'temperature', type: 1, intValue: { value: 180, unitName: 'celsius' } }] }],
     },
   ]);
