@@ -51,12 +51,21 @@ function projectField(codec, f, v) {
 /** {name: {name}} -> name (the read side wraps dictionary values in {name, displayName}). */
 const dictName = (x) => x?.name?.name ?? x?.name ?? undefined;
 
-/** A read-side instruction step (with `analysis`) in the shape UpdateRecipe expects. */
-function writeStep(step) {
+/**
+ * A read-side instruction step (with `analysis`) in the shape UpdateRecipe expects.
+ * On the read side, `analysis.ingredientIds` holds normalized ingredient IDs (`<hash>:<idx>:0`),
+ * while `UpdateRecipe` expects raw `ingredients[].id` values in `rawIngredientIds` (joined via
+ * `normalizedIngredients[].rawId`). Sending normalized IDs directly causes Samsung Food to drop
+ * the step-ingredient links.
+ */
+function writeStep(step, normToRaw) {
   const { analysis, ...rest } = step ?? {};
+  const rawIngredientIds = (analysis?.ingredientIds ?? [])
+    .map((id) => normToRaw?.get(id) ?? id)
+    .filter((id, i, arr) => id && arr.indexOf(id) === i);
   return {
     ...rest,
-    ...(analysis?.ingredientIds?.length ? { rawIngredientIds: analysis.ingredientIds } : {}),
+    ...(rawIngredientIds.length ? { rawIngredientIds } : {}),
     ...(analysis?.intents?.length
       ? {
           intents: analysis.intents.map((i) => ({
@@ -166,10 +175,15 @@ export const methods = {
     // Start from a copy of everything the stored recipe has that UpdateRecipe's payload knows
     // (read-only fields such as id, nutrition or reviews are not part of it and fall away).
     const payloadField = this.codec.rpc(RECIPE_API + 'UpdateRecipe').request.find((f) => f.name === 'payload');
+    const normToRaw = new Map(
+      (cur.normalizedIngredients ?? [])
+        .filter((n) => n?.id && n?.rawId !== undefined && n?.rawId !== '')
+        .map((n) => [n.id, n.rawId]),
+    );
     const readShaped = {
       ...cur,
       // The read side nests steps and step analysis differently than the write side.
-      instructions: (cur.instructions?.steps ?? []).map(writeStep),
+      instructions: (cur.instructions?.steps ?? []).map((step) => writeStep(step, normToRaw)),
       images: (cur.images ?? []).map((i) => ({ url: i.original?.url ?? i.responsive?.url })).filter((i) => i.url),
     };
     const payload = projectMessage(this.codec, payloadField.ref, readShaped);
