@@ -1,7 +1,7 @@
 {
   "name": "unofficial-samsung-food-mcp",
   "mcpName": "io.github.derdennis1012/unofficial-samsung-food-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Unofficial Samsung Food (Whisk) MCP server and CLI for ChatGPT, Claude and Cursor: meal plan, shopping list, recipes and pantry",
   "keywords": [
     "mcp",
