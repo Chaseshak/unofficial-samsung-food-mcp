@@ -650,7 +650,7 @@ Example arguments:
 
 **read-only**
 
-Fetches a recipe with ingredients, instructions and nutrition.
+Fetches a recipe with ingredients, instructions, step-linked ingredients (when present) and nutrition.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -701,13 +701,13 @@ Example arguments:
 
 **write**
 
-Creates a custom recipe. With recipeId an existing recipe is overwritten.
+Creates a custom recipe. With recipeId an existing recipe is overwritten. Each instruction step can be a plain string or an object { text, ingredients } linking exact lines from the ingredients list to that step (or ingredientIndexes for 0-based indexes when duplicate ingredient lines exist).
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `name` | string | yes | name (max length 300) |
 | `ingredients` | string[] | yes | one ingredient per line, e.g. "400 g hokkaido pumpkin" (min 1 items, max 200 items) |
-| `instructions` | string[] | no | (max 200 items) |
+| `instructions` | string \| object[] | no | plain step strings, or { text, ingredients } objects linking lines from ingredients (or ingredientIndexes) (max 200 items) |
 | `description` | string | no | (max length 2000) |
 | `servings` | integer | no | (min 1, max 1000) |
 | `cookTime` | integer | no | Minutes (min 0, max 100000) |
@@ -719,7 +719,7 @@ Creates a custom recipe. With recipeId an existing recipe is overwritten.
 Example arguments:
 
 ```json
-{"name":"Test soup","ingredients":["1 onion"],"instructions":["Cook."]}
+{"name":"Test soup","ingredients":["1 onion"],"instructions":[{"text":"Cook.","ingredients":["1 onion"]}]}
 ```
 
 ### `recipe_delete`
@@ -742,7 +742,7 @@ Example arguments:
 
 **write**, idempotent
 
-Changes fields of one of YOUR OWN recipes (created with recipe_create or imported); everything not passed stays as it is. Passing ingredients or instructions replaces the whole list. Recipes of other users are rejected. The returned recipe.id is the one to use from now on (normally unchanged).
+Changes fields of one of YOUR OWN recipes (created with recipe_create or imported); everything not passed stays as it is. Passing ingredients or instructions replaces the whole list. Each instruction step can be a plain string or { text, ingredients } linking exact lines from the recipe ingredients list (existing or newly passed), or { text, ingredientIndexes } for 0-based indexes. Recipes of other users are rejected. The returned recipe.id is the one to use from now on (normally unchanged).
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -750,7 +750,7 @@ Changes fields of one of YOUR OWN recipes (created with recipe_create or importe
 | `name` | string | no | name (max length 300) |
 | `description` | string | no | (max length 2000) |
 | `ingredients` | string[] | no | one ingredient per line, e.g. "400 g hokkaido pumpkin"; replaces the list (min 1 items, max 200 items) |
-| `instructions` | string[] | no | replaces the steps (min 1 items, max 200 items) |
+| `instructions` | string \| object[] | no | replaces the steps; plain strings or { text, ingredients } objects linking lines from ingredients (or ingredientIndexes) (min 1 items, max 200 items) |
 | `servings` | integer | no | (min 1, max 1000) |
 | `cookTime` | integer | no | Minutes (min 0, max 100000) |
 | `prepTime` | integer | no | Minutes (min 0, max 100000) |

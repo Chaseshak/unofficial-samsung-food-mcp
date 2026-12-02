@@ -834,11 +834,13 @@ export class SamsungFood {
 
     if (!name) throw new Error('name is required');
 
+    const { ingredients: resolvedIngredients, instructions: resolvedInstructions } = resolveRecipeSteps(instructions, ingredients);
+
     const payload = {
       name,
       ...(description ? { description } : {}),
-      ingredients: ingredients.map((t) => (typeof t === 'string' ? { text: t } : t)),
-      instructions: instructions.map((t) => (typeof t === 'string' ? { text: t } : t)),
+      ingredients: resolvedIngredients,
+      instructions: resolvedInstructions,
       ...(images.length ? { images: images.map((u) => (typeof u === 'string' ? { url: u } : u)) } : {}),
       ...(servings ? { servings } : {}),
       ...(cookTime || prepTime ? { durations: { ...(cookTime ? { cookTime } : {}), ...(prepTime ? { prepTime } : {}) } } : {}),
@@ -1070,8 +1072,39 @@ function normalizeRecipe(r, { full = false } = {}) {
     saveCount: r.saveCount ?? null,
   };
   if (full) {
-    out.ingredients = (r.ingredients ?? []).map((i) => i.text);
-    out.instructions = (r.instructions?.steps ?? r.instructions ?? []).map((s) => s.text ?? s);
+    const rawIngredients = r.ingredients ?? [];
+    const rawSteps = r.instructions?.steps ?? r.instructions ?? [];
+    out.ingredients = rawIngredients.map((i) => i.text);
+    out.instructions = rawSteps.map((s) => s.text ?? s);
+    const normToRaw = new Map(
+      (r.normalizedIngredients ?? [])
+        .filter((n) => n?.id && n?.rawId !== undefined && n?.rawId !== '')
+        .map((n) => [n.id, n.rawId]),
+    );
+    const rawIdToIdx = new Map(
+      rawIngredients
+        .map((i, idx) => [i?.id, idx])
+        .filter(([id]) => id !== undefined && id !== ''),
+    );
+    const stepIngredients = [];
+    for (let i = 0; i < rawSteps.length; i++) {
+      const ids = rawSteps[i]?.analysis?.ingredientIds ?? [];
+      if (!ids.length) continue;
+      const idxs = [];
+      for (const id of ids) {
+        const rawId = normToRaw.get(id) ?? id;
+        const idx = rawIdToIdx.get(rawId);
+        if (idx !== undefined && !idxs.includes(idx)) idxs.push(idx);
+      }
+      if (idxs.length) {
+        stepIngredients.push({
+          step: i + 1,
+          ingredients: idxs.map((idx) => rawIngredients[idx].text),
+          ingredientIndexes: idxs,
+        });
+      }
+    }
+    if (stepIngredients.length) out.stepIngredients = stepIngredients;
     out.nutrition = (r.nutrition?.components ?? []).map((n) => ({
       code: n.code?.name ?? null,
       label: n.code?.displayName ?? null,
@@ -1152,6 +1185,83 @@ function summarizeSync(res) {
     deleted: (d.items?.deleted ?? d.deleted ?? []).length,
     raw: res,
   };
+}
+
+/**
+ * Converts instruction steps (plain strings or `{ text, ingredients?, ingredientIndexes? }`)
+ * into the protobuf write shape (`{ text, rawIngredientIds? }`), assigning `id`s on ingredients
+ * whenever any step links ingredients.
+ */
+export function resolveRecipeSteps(instructions = [], ingredients = []) {
+  const hasLinks = instructions.some(
+    (s) => s && typeof s === 'object' && (s.ingredients?.length || s.ingredientIndexes?.length || s.rawIngredientIds?.length),
+  );
+  const ingList = ingredients.map((item, idx) => {
+    const obj = typeof item === 'string' ? { text: item } : { ...item };
+    if (hasLinks && (obj.id === undefined || obj.id === '')) obj.id = String(idx);
+    return obj;
+  });
+
+  const textToIds = new Map();
+  if (hasLinks) {
+    for (const ing of ingList) {
+      const key = String(ing.text ?? '').trim().toLowerCase();
+      if (!key) continue;
+      if (!textToIds.has(key)) textToIds.set(key, []);
+      textToIds.get(key).push(ing.id);
+    }
+  }
+
+  const steps = instructions.map((step, stepIdx) => {
+    if (typeof step === 'string') return { text: step };
+    if (!step || typeof step !== 'object') return { text: String(step) };
+
+    const { ingredients: stepIngs, ingredientIndexes, rawIngredientIds: explicitRawIds, ...rest } = step;
+    if (stepIngs?.length && ingredientIndexes?.length) {
+      throw new Error(`Step ${stepIdx + 1}: pass either ingredients or ingredientIndexes, not both`);
+    }
+
+    let rawIds = explicitRawIds ? [...explicitRawIds] : [];
+
+    if (stepIngs?.length) {
+      for (const name of stepIngs) {
+        const key = name.trim().toLowerCase();
+        const matches = textToIds.get(key);
+        if (!matches?.length) {
+          const available = ingList.map((i, idx) => `[${idx}] ${i.text}`).join(', ');
+          throw new Error(`Step ${stepIdx + 1}: ingredient ${JSON.stringify(name)} did not match any recipe ingredient (${available || 'none'})`);
+        }
+        if (matches.length > 1) {
+          const idxs = ingList
+            .map((i, idx) => (String(i.text ?? '').trim().toLowerCase() === key ? idx : -1))
+            .filter((idx) => idx >= 0);
+          throw new Error(
+            `Step ${stepIdx + 1}: ingredient ${JSON.stringify(name)} appears multiple times (indexes ${idxs.join(', ')}); use ingredientIndexes to disambiguate`,
+          );
+        }
+        rawIds.push(matches[0]);
+      }
+    }
+
+    if (ingredientIndexes?.length) {
+      for (const idx of ingredientIndexes) {
+        if (!Number.isInteger(idx) || idx < 0 || idx >= ingList.length) {
+          throw new Error(
+            `Step ${stepIdx + 1}: ingredient index ${idx} is out of range (recipe has ${ingList.length} ingredient${ingList.length === 1 ? '' : 's'})`,
+          );
+        }
+        rawIds.push(ingList[idx].id);
+      }
+    }
+
+    rawIds = rawIds.filter((id, i, arr) => id !== undefined && id !== '' && arr.indexOf(id) === i);
+    return {
+      ...rest,
+      ...(rawIds.length ? { rawIngredientIds: rawIds } : {}),
+    };
+  });
+
+  return { ingredients: ingList, instructions: steps };
 }
 
 export { GrpcError, MASK };

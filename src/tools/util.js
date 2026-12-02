@@ -33,6 +33,32 @@ export const limitSchema = (def = 20, max = 100) =>
 
 export const shortText = (describe, max = 500) => z.string().trim().min(1).max(max).describe(describe);
 
+/**
+ * One recipe instruction step: either a plain text string, or an object linking ingredients
+ * from the recipe's ingredients list to that step.
+ */
+export const instructionStepSchema = () =>
+  z.union([
+    shortText('step', 2000),
+    z
+      .object({
+        text: shortText('step text', 2000),
+        ingredients: z
+          .array(shortText('ingredient', 300))
+          .min(1)
+          .max(200)
+          .optional()
+          .describe('exact lines from the recipe ingredients list used in this step'),
+        ingredientIndexes: z
+          .array(z.number().int().min(0).max(199))
+          .min(1)
+          .max(200)
+          .optional()
+          .describe('0-based indexes into the recipe ingredients list (use instead of ingredients if duplicate lines exist)'),
+      })
+      .strict(),
+  ]);
+
 export const KINDS = {
   /** Reads data only. */
   read: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
